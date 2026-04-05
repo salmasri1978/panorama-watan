@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>بانوراما وطن... مسيرة فخرٍ... وظلالُ استقلالٍ</title>
+  <script src="https://aframe.io/releases/1.4.0/aframe.min.js">
+  // ===== MUSIC =====
+  let musicPlaying = false;
+  const music = document.getElementById('bg-music');
+  music.volume = 0.35;
+
+  function toggleMusic() {
+    if (musicPlaying) {
+      music.pause();
+      document.getElementById('music-btn').innerHTML = '🔇 الموسيقى';
+      musicPlaying = false;
+    } else {
+      music.play();
+      document.getElementById('music-btn').innerHTML = '🎵 الموسيقى';
+      musicPlaying = true;
+    }
+  }
+
+  // تشغيل تلقائي عند أول تفاعل
+  document.addEventListener('click', function startMusic() {
+    if (!musicPlaying) {
+      music.play().then(() => {
+        musicPlaying = true;
+        document.getElementById('music-btn').innerHTML = '🎵 الموسيقى';
+      }).catch(() => {});
+    }
+    document.removeEventListener('click', startMusic);
+  }, { once: true });
+
+</script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #000; font-family: Arial, sans-serif; overflow: hidden; }
+
+    #top-bar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 999;
+      background: linear-gradient(180deg, rgba(0,0,0,0.9) 0%, transparent 100%);
+      padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    #museum-title { color: #c9a84c; font-size: 1rem; font-weight: bold; direction: rtl; }
+    #back-btn {
+      background: rgba(206,17,38,0.9); color: #fff; border: none;
+      padding: 8px 18px; border-radius: 20px; cursor: pointer; font-size: 0.85rem; font-weight: bold;
+    }
+    #room-indicator {
+      position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.8); color: #fff; padding: 8px 22px;
+      border-radius: 25px; font-size: 0.85rem; direction: rtl; z-index: 999;
+      border: 1px solid rgba(201,168,76,0.5); white-space: nowrap;
+    }
+    #room-nav {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 10px; z-index: 999;
+    }
+    #room-nav button {
+      background: rgba(0,122,61,0.9); color: #fff; border: none;
+      padding: 10px 20px; border-radius: 22px; cursor: pointer;
+      font-size: 0.85rem; font-weight: bold;
+    }
+    #panel-popup {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(10,14,26,0.97); border: 2px solid #c9a84c;
+      border-radius: 16px; padding: 1.5rem; color: #fff;
+      direction: rtl; z-index: 1000; display: none;
+      width: 320px; max-width: 90vw;
+    }
+    #panel-popup h3 { color: #c9a84c; margin-bottom: 0.8rem; font-size: 1rem; }
+    .info-row { font-size: 0.82rem; color: #ccc; margin: 0.3rem 0; }
+    .info-row span { color: #fff; font-weight: bold; }
+    .close-popup {
+      position: absolute; top: 10px; left: 12px;
+      background: none; border: none; color: #aaa; font-size: 1.3rem; cursor: pointer;
+    }
+    #pp-media img { width: 100%; border-radius: 8px; margin-top: 0.8rem; max-height: 150px; object-fit: cover; }
+    #pp-media audio { width: 100%; margin-top: 0.8rem; }
+    .like-btn {
+      display: flex; align-items: center; gap: 8px; justify-content: center;
+      background: rgba(206,17,38,0.15); border: 1px solid rgba(206,17,38,0.4);
+      color: #fff; padding: 8px 16px; border-radius: 20px;
+      cursor: pointer; margin-top: 1rem; font-size: 0.85rem; width: 100%;
+    }
+    .like-btn.liked { background: rgba(206,17,38,0.5); border-color: #ce1126; }
+    .like-count { color: #ff6b6b; font-weight: bold; }
+    #crosshair {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 20px; height: 20px; z-index: 998; pointer-events: none;
+    }
+    #crosshair::before, #crosshair::after {
+      content: ''; position: absolute; background: rgba(255,255,255,0.6);
+    }
+    #crosshair::before { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
+    #crosshair::after { width: 100%; height: 2px; top: 50%; transform: translateY(-50%); }
+    #vr-hint {
+      position: fixed; top: 60px; right: 20px; z-index: 999;
+      background: rgba(30,136,229,0.85); color: #fff;
+      padding: 6px 14px; border-radius: 20px; font-size: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+
+
+  <!-- موسيقى خلفية -->
+  <audio id="bg-music" src="background.mp3" loop preload="auto"></audio>
+
+  <!-- زر تشغيل/إيقاف -->
+  <div id="music-btn" onclick="toggleMusic()" style="
+    position:fixed; bottom:20px; right:20px; z-index:999;
+    background:rgba(0,0,0,0.75); border:1px solid #c9a84c;
+    color:#c9a84c; padding:8px 16px; border-radius:20px;
+    cursor:pointer; font-size:0.85rem; font-weight:bold;
+    direction:rtl; display:flex; align-items:center; gap:6px;
+  ">🎵 الموسيقى</div>
+
+<div id="top-bar">
+  <div id="museum-title">🏛️ بانوراما وطن... مسيرة فخرٍ... وظلالُ استقلالٍ</div>
+  <button id="back-btn" onclick="history.back()">✕ خروج</button>
+</div>
+<div id="vr-hint">🥽 يدعم VR</div>
+<div id="crosshair"></div>
+<div id="room-indicator">🏛️ الردهة الرئيسية — اضغط على الأبواب للدخول</div>
+<div id="room-nav">
+  <button onclick="prevRoom()">→ السابقة</button>
+  <button onclick="goHome()">🏛️ الردهة</button>
+  <button onclick="nextRoom()">← التالية</button>
+</div>
+
+<div id="panel-popup">
+  <button class="close-popup" onclick="closePopup()">✕</button>
+  <h3 id="pp-title"></h3>
+  <div class="info-row">👤 الطالب/ة: <span id="pp-student"></span></div>
+  <div class="info-row">🏫 المدرسة: <span id="pp-school"></span></div>
+  <div class="info-row">📁 النوع: <span id="pp-type"></span></div>
+  <div class="info-row">📝 <span id="pp-desc"></span></div>
+  <div id="pp-media"></div>
+  <button class="like-btn" id="pp-like" onclick="toggleLike()">
+    ❤️ إعجاب <span class="like-count" id="pp-like-count">0</span>
+  </button>
+</div>
+
+<a-scene vr-mode-ui="enabled: true"
+  background="color: #06090f"
+  fog="type: linear; color: #06090f; near: 20; far: 38">
+
+  <a-assets timeout="10000">
+
+  </a-assets>
+
+  <!-- CAMERA -->
+  <a-entity id="rig" position="0 0 10">
+    <a-camera look-controls wasd-controls="acceleration:25" position="0 1.6 0">
+      <a-cursor fuse="true" fuse-timeout="1500"
+        material="color: #c9a84c; opacity: 0.8"
+        geometry="primitive: ring; radiusInner: 0.02; radiusOuter: 0.035"
+        raycaster="objects: .clickable">
+      </a-cursor>
+    </a-camera>
+  </a-entity>
+
+  <a-light type="ambient" color="#1a2030" intensity="0.7"></a-light>
+
+  <!-- ====== MAIN HALL ====== -->
+  <a-entity id="main-hall">
+    <a-plane position="0 0 0" rotation="-90 0 0" width="22" height="28" material="color:#0d0b06"></a-plane>
+    <a-plane position="0 0.01 0" rotation="-90 0 0" width="1.2" height="28" material="color:#c9a84c; opacity:0.2"></a-plane>
+    <a-plane position="0 6 0" rotation="90 0 0" width="22" height="28" material="color:#080c12"></a-plane>
+    <a-plane position="0 3 -14" width="22" height="6" material="color:#0c1018"></a-plane>
+    <a-plane position="0 3 14" rotation="0 180 0" width="22" height="6" material="color:#0c1018"></a-plane>
+    <a-plane position="-11 3 0" rotation="0 90 0" width="28" height="6" material="color:#0c1018"></a-plane>
+    <a-plane position="11 3 0" rotation="0 -90 0" width="28" height="6" material="color:#0c1018"></a-plane>
+
+    <a-text value="بانوراما وطن" position="0 5.7 -13.7" align="center" color="#c9a84c" width="10"></a-text>
+    <a-text value="مسيرة فخر... وظلال استقلال" position="0 5.1 -13.7" align="center" color="#fff" width="7"></a-text>
+
+    <!-- Lights -->
+    <a-light type="point" position="-4 5.5 -6" intensity="1.4" color="#ffe4a0" distance="12"></a-light>
+    <a-light type="point" position="4 5.5 -6" intensity="1.4" color="#ffe4a0" distance="12"></a-light>
+    <a-light type="point" position="0 5.5 2" intensity="1.1" color="#ffe4a0" distance="10"></a-light>
+    <a-cylinder position="-4 5.8 -6" radius="0.13" height="0.1" color="#c9a84c"></a-cylinder>
+    <a-cylinder position="4 5.8 -6" radius="0.13" height="0.1" color="#c9a84c"></a-cylinder>
+    <a-cylinder position="0 5.8 2" radius="0.13" height="0.1" color="#c9a84c"></a-cylinder>
+
+    <!-- Door Left 1 -->
+    <a-box position="-10.8 2.5 -6" width="0.25" height="4" depth="2.5" material="color:#0f2010; roughness:0.8"></a-box>
+    <a-text value="الغرفة 1" position="-10.4 4.8 -6" rotation="0 90 0" align="center" color="#c9a84c" width="3"></a-text>
+    <a-box class="clickable" position="-10.4 2 -6" width="0.5" height="3.5" depth="2.2" material="opacity:0; transparent:true" onclick="enterRoom(0)"></a-box>
+
+    <!-- Door Left 2 -->
+    <a-box position="-10.8 2.5 2" width="0.25" height="4" depth="2.5" material="color:#0f2010; roughness:0.8"></a-box>
+    <a-text value="الغرفة 2" position="-10.4 4.8 2" rotation="0 90 0" align="center" color="#c9a84c" width="3"></a-text>
+    <a-box class="clickable" position="-10.4 2 2" width="0.5" height="3.5" depth="2.2" material="opacity:0; transparent:true" onclick="enterRoom(1)"></a-box>
+
+    <!-- Door Right 1 -->
+    <a-box position="10.8 2.5 -6" width="0.25" height="4" depth="2.5" material="color:#0f2010; roughness:0.8"></a-box>
+    <a-text value="الغرفة 3" position="10.4 4.8 -6" rotation="0 -90 0" align="center" color="#c9a84c" width="3"></a-text>
+    <a-box class="clickable" position="10.4 2 -6" width="0.5" height="3.5" depth="2.2" material="opacity:0; transparent:true" onclick="enterRoom(2)"></a-box>
+
+    <!-- Door Right 2 -->
+    <a-box position="10.8 2.5 2" width="0.25" height="4" depth="2.5" material="color:#0f2010; roughness:0.8"></a-box>
+    <a-text value="الغرفة 4" position="10.4 4.8 2" rotation="0 -90 0" align="center" color="#c9a84c" width="3"></a-text>
+    <a-box class="clickable" position="10.4 2 2" width="0.5" height="3.5" depth="2.2" material="opacity:0; transparent:true" onclick="enterRoom(3)"></a-box>
+  </a-entity>
+
+  <!-- ====== SCHOOL ROOM ====== -->
+  <a-entity id="room-container" position="0 0 -50" visible="false">
+    <a-plane position="0 0 0" rotation="-90 0 0" width="18" height="22" material="color:#0d0b06"></a-plane>
+    <a-plane position="0 0.01 0" rotation="-90 0 0" width="1" height="22" material="color:#c9a84c; opacity:0.2"></a-plane>
+    <a-plane position="0 6 0" rotation="90 0 0" width="18" height="22" material="color:#080c12"></a-plane>
+    <a-plane position="0 3 -11" width="18" height="6" material="color:#0c1018"></a-plane>
+    <a-plane position="0 3 11" rotation="0 180 0" width="18" height="6" material="color:#0c1018"></a-plane>
+    <a-plane position="-9 3 0" rotation="0 90 0" width="22" height="6" material="color:#0c1018"></a-plane>
+    <a-plane position="9 3 0" rotation="0 -90 0" width="22" height="6" material="color:#0c1018"></a-plane>
+
+    <a-light type="point" position="-3 5.5 -4" intensity="1.4" color="#ffe4a0" distance="10"></a-light>
+    <a-light type="point" position="3 5.5 -4" intensity="1.4" color="#ffe4a0" distance="10"></a-light>
+    <a-light type="point" position="0 5.5 2" intensity="1" color="#ffe4a0" distance="8"></a-light>
+    <a-cylinder position="-3 5.8 -4" radius="0.12" height="0.09" color="#c9a84c"></a-cylinder>
+    <a-cylinder position="3 5.8 -4" radius="0.12" height="0.09" color="#c9a84c"></a-cylinder>
+
+    <a-plane id="school-banner" position="0 5.6 -10.9" width="14" height="0.7" material="color:#ce1126; opacity:0.9"></a-plane>
+    <a-text id="school-name-text" value="" position="0 5.6 -10.8" align="center" color="#fff" width="10"></a-text>
+
+    <a-entity id="panels-container"></a-entity>
+
+    <!-- Back to hall -->
+    <a-box class="clickable" position="0 2 10.5" width="3.5" height="3.5" depth="0.3" material="color:#1a2a1a; opacity:0.7" onclick="goHome()"></a-box>
+    <a-text value="الردهة الرئيسية" position="0 3.1 10.3" align="center" color="#c9a84c" width="4"></a-text>
+    <a-text value="← خروج من الغرفة" position="0 2.6 10.3" align="center" color="#aaa" width="3"></a-text>
+  </a-entity>
+
+</a-scene>
+
+<script>
+const schools = [
+  {
+    id: 0, name: "مدرسة الأميرة نور الأساسية", color: "#1e88e5",
+    items: [
+      { id:"s0i0", title:"لوحة العلم الأردني", student:"سارة أحمد", type:"رسم", desc:"لوحة فنية عن الاستقلال", src:"https://images.unsplash.com/photo-1544717305-2782549b5136?w=400", mediaType:"image" },
+      { id:"s0i1", title:"تجربة البركان", student:"نور محمد", type:"صورة", desc:"تجربة علمية في يوم الاستقلال", src:"https://images.unsplash.com/photo-1532094349884-543559373de5?w=400", mediaType:"image" },
+      { id:"s0i2", title:"قصيدة وطنية", student:"ريم خالد", type:"صوت", desc:"قصيدة في حب الأردن", src:"", mediaType:"audio" },
+    ]
+  },
+  {
+    id: 1, name: "مدرسة خالد بن الوليد", color: "#43a047",
+    items: [
+      { id:"s1i0", title:"رسم النظام الشمسي", student:"أحمد علي", type:"رسم", desc:"لوحة المجرات", src:"https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?w=400", mediaType:"image" },
+      { id:"s1i1", title:"مشروع الفضاء", student:"يوسف ناصر", type:"صورة", desc:"مجسم الفضاء الخارجي", src:"https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=400", mediaType:"image" },
+    ]
+  },
+  {
+    id: 2, name: "مدرسة فاطمة الزهراء", color: "#8e24aa",
+    items: [
+      { id:"s2i0", title:"معرض المشاريع", student:"لمى حسن", type:"صورة", desc:"يوم الاستقلال في مدرستنا", src:"https://images.unsplash.com/photo-1562564055-71e051d33c19?w=400", mediaType:"image" },
+      { id:"s2i1", title:"نشيد الاستقلال", student:"دانا سالم", type:"صوت", desc:"نشيد وطني", src:"", mediaType:"audio" },
+      { id:"s2i2", title:"لوحة الراية", student:"هيا عمر", type:"رسم", desc:"العلم الأردني بالألوان المائية", src:"https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?w=400", mediaType:"image" },
+    ]
+  },
+  {
+    id: 3, name: "مدرسة عائشة أم المؤمنين", color: "#00897b",
+    items: [
+      { id:"s3i0", title:"حديقة المدرسة", student:"رنا إبراهيم", type:"صورة", desc:"تزيين المدرسة ليوم الاستقلال", src:"https://images.unsplash.com/photo-1530099486328-e021101a494a?w=400", mediaType:"image" },
+      { id:"s3i1", title:"تقرير إذاعي", student:"سلمى يوسف", type:"صوت", desc:"تقرير عن الاستقلال", src:"", mediaType:"audio" },
+    ]
+  },
+];
+
+const panelPos = [
+  { x:-5,   y:2.8, z:-10.8, ry:0   },
+  { x:0,    y:2.8, z:-10.8, ry:0   },
+  { x:5,    y:2.8, z:-10.8, ry:0   },
+  { x:-8.8, y:2.8, z:-5,    ry:90  },
+  { x:-8.8, y:2.8, z:0,     ry:90  },
+  { x:-8.8, y:2.8, z:5,     ry:90  },
+  { x:8.8,  y:2.8, z:-5,    ry:-90 },
+  { x:8.8,  y:2.8, z:0,     ry:-90 },
+  { x:8.8,  y:2.8, z:5,     ry:-90 },
+];
+
+let currentRoom = -1;
+let activeItemId = null;
+const likes = JSON.parse(localStorage.getItem('pw-likes') || '{}');
+const liked = JSON.parse(localStorage.getItem('pw-liked') || '{}');
+
+const typeIcon = { صورة:'🖼️', رسم:'🎨', صوت:'🎵', فيديو:'🎬' };
+
+function makeEl(tag, attrs) {
+  const el = document.createElement(tag);
+  Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+  return el;
+}
+
+function enterRoom(idx) {
+  currentRoom = idx;
+  const s = schools[idx];
+  if (!s) return;
+
+  document.getElementById('rig').setAttribute('position', '0 0 -43');
+  const rc = document.getElementById('room-container');
+  rc.setAttribute('visible', 'true');
+  document.getElementById('school-name-text').setAttribute('value', s.name);
+  document.getElementById('school-banner').setAttribute('material', `color:${s.color};opacity:0.9`);
+
+  const container = document.getElementById('panels-container');
+  container.innerHTML = '';
+
+  s.items.forEach((item, i) => {
+    if (i >= panelPos.length) return;
+    const p = panelPos[i];
+    const lc = likes[item.id] || 0;
+    const rx = p.ry === 90 ? 0.06 : p.ry === -90 ? -0.06 : 0;
+    const rz = p.ry === 0 ? 0.06 : 0;
+    const ix = p.x + rx;
+    const iz = p.z + rz;
+
+    // Frame (picture frame)
+    const frame = makeEl('a-box', {
+      position: `${p.x} ${p.y} ${p.z}`,
+      rotation: `0 ${p.ry} 0`,
+      width: '2.3', height: '2.9', depth: '0.07',
+      material: `color:${s.color}; roughness:0.5; metalness:0.4`
+    });
+    container.appendChild(frame);
+
+    // White inner panel
+    const inner = makeEl('a-plane', {
+      position: `${ix} ${p.y} ${iz}`,
+      rotation: `0 ${p.ry} 0`,
+      width: '2', height: '2.5',
+      material: 'color:#f5f0e8; roughness:0.9'
+    });
+    container.appendChild(inner);
+
+    // Icon
+    container.appendChild(makeEl('a-text', {
+      position: `${ix} ${p.y + 0.85} ${iz + (p.ry===0?0.01:0)}`,
+      rotation: `0 ${p.ry} 0`,
+      value: typeIcon[item.type] || '📄',
+      align: 'center', color: s.color, width: '1.8'
+    }));
+
+    // Title
+    container.appendChild(makeEl('a-text', {
+      position: `${ix} ${p.y + 0.42} ${iz + (p.ry===0?0.01:0)}`,
+      rotation: `0 ${p.ry} 0`,
+      value: item.title,
+      align: 'center', color: '#111111', width: '1.9'
+    }));
+
+    // Student
+    container.appendChild(makeEl('a-text', {
+      position: `${ix} ${p.y + 0.1} ${iz + (p.ry===0?0.01:0)}`,
+      rotation: `0 ${p.ry} 0`,
+      value: 'الطالب/ة: ' + item.student,
+      align: 'center', color: '#333', width: '1.5'
+    }));
+
+    // School
+    container.appendChild(makeEl('a-text', {
+      position: `${ix} ${p.y - 0.18} ${iz + (p.ry===0?0.01:0)}`,
+      rotation: `0 ${p.ry} 0`,
+      value: s.name,
+      align: 'center', color: '#444', width: '1.3'
+    }));
+
+    // Type
+    container.appendChild(makeEl('a-text', {
+      position: `${ix} ${p.y - 0.46} ${iz + (p.ry===0?0.01:0)}`,
+      rotation: `0 ${p.ry} 0`,
+      value: 'النوع: ' + item.type,
+      align: 'center', color: '#555', width: '1.3'
+    }));
+
+    // Likes 3D
+    const likeEl = makeEl('a-text', {
+      id: 'like3d-' + item.id,
+      position: `${ix} ${p.y - 0.75} ${iz + (p.ry===0?0.01:0)}`,
+      rotation: `0 ${p.ry} 0`,
+      value: 'اعجاب ' + lc,
+      align: 'center', color: '#ce1126', width: '1.3'
+    });
+    container.appendChild(likeEl);
+
+    // Hanging string
+    container.appendChild(makeEl('a-cylinder', {
+      position: `${p.x} ${p.y + 1.8} ${p.z}`,
+      rotation: `0 ${p.ry} 0`,
+      radius: '0.012', height: '0.65',
+      color: '#c9a84c'
+    }));
+
+    // Clickable overlay
+    const clickEl = makeEl('a-plane', {
+      class: 'clickable',
+      position: `${ix} ${p.y} ${iz + (p.ry===0?0.02:0)}`,
+      rotation: `0 ${p.ry} 0`,
+      width: '2', height: '2.5',
+      material: 'opacity:0; transparent:true'
+    });
+    clickEl.addEventListener('click', () => openPanel(item.id));
+    clickEl.addEventListener('mouseenter', () => clickEl.setAttribute('material','color:#fff;opacity:0.08;transparent:true'));
+    clickEl.addEventListener('mouseleave', () => clickEl.setAttribute('material','opacity:0;transparent:true'));
+    container.appendChild(clickEl);
+  });
+
+  document.getElementById('room-indicator').textContent = '🏫 ' + s.name;
+}
+
+function openPanel(itemId) {
+  const school = schools.find(s => s.items.some(it => it.id === itemId));
+  const item = school && school.items.find(it => it.id === itemId);
+  if (!item) return;
+  activeItemId = itemId;
+
+  document.getElementById('pp-title').textContent = item.title;
+  document.getElementById('pp-student').textContent = item.student;
+  document.getElementById('pp-school').textContent = school.name;
+  document.getElementById('pp-type').textContent = (typeIcon[item.type]||'') + ' ' + item.type;
+  document.getElementById('pp-desc').textContent = item.desc;
+
+  const med = document.getElementById('pp-media');
+  med.innerHTML = '';
+  if (item.src && item.mediaType === 'image') med.innerHTML = `<img src="${item.src}" alt="">`;
+  else if (item.src && item.mediaType === 'audio') med.innerHTML = `<audio controls src="${item.src}"></audio>`;
+  else if (!item.src) med.innerHTML = `<p style="color:#888;font-size:0.78rem;margin-top:0.8rem">⏳ المحتوى قيد الرفع</p>`;
+
+  const lc = likes[itemId] || 0;
+  document.getElementById('pp-like-count').textContent = lc;
+  document.getElementById('pp-like').className = 'like-btn' + (liked[itemId] ? ' liked' : '');
+  document.getElementById('panel-popup').style.display = 'block';
+}
+
+function closePopup() {
+  document.getElementById('panel-popup').style.display = 'none';
+  activeItemId = null;
+}
+
+function toggleLike() {
+  if (!activeItemId) return;
+  if (liked[activeItemId]) {
+    likes[activeItemId] = Math.max(0, (likes[activeItemId] || 1) - 1);
+    delete liked[activeItemId];
+  } else {
+    likes[activeItemId] = (likes[activeItemId] || 0) + 1;
+    liked[activeItemId] = true;
+  }
+  localStorage.setItem('pw-likes', JSON.stringify(likes));
+  localStorage.setItem('pw-liked', JSON.stringify(liked));
+  const lc = likes[activeItemId] || 0;
+  document.getElementById('pp-like-count').textContent = lc;
+  document.getElementById('pp-like').className = 'like-btn' + (liked[activeItemId] ? ' liked' : '');
+  const el3d = document.getElementById('like3d-' + activeItemId);
+  if (el3d) el3d.setAttribute('value', 'اعجاب ' + lc);
+}
+
+function goHome() {
+  currentRoom = -1;
+  document.getElementById('rig').setAttribute('position', '0 0 10');
+  document.getElementById('room-container').setAttribute('visible', 'false');
+  document.getElementById('room-indicator').textContent = '🏛️ الردهة الرئيسية — اضغط على الأبواب للدخول';
+  closePopup();
+}
+
+function nextRoom() {
+  enterRoom(currentRoom === -1 ? 0 : (currentRoom + 1) % schools.length);
+}
+
+function prevRoom() {
+  enterRoom(currentRoom === -1 ? schools.length - 1 : (currentRoom - 1 + schools.length) % schools.length);
+}
+
+  // ===== MUSIC =====
+  let musicPlaying = false;
+  const music = document.getElementById('bg-music');
+  music.volume = 0.35;
+
+  function toggleMusic() {
+    if (musicPlaying) {
+      music.pause();
+      document.getElementById('music-btn').innerHTML = '🔇 الموسيقى';
+      musicPlaying = false;
+    } else {
+      music.play();
+      document.getElementById('music-btn').innerHTML = '🎵 الموسيقى';
+      musicPlaying = true;
+    }
+  }
+
+  // تشغيل تلقائي عند أول تفاعل
+  document.addEventListener('click', function startMusic() {
+    if (!musicPlaying) {
+      music.play().then(() => {
+        musicPlaying = true;
+        document.getElementById('music-btn').innerHTML = '🎵 الموسيقى';
+      }).catch(() => {});
+    }
+    document.removeEventListener('click', startMusic);
+  }, { once: true });
+
+</script>
+</body>
+</html>
